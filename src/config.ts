@@ -109,7 +109,8 @@ export const CAST = {
   fullName: 'Tấn Lực',
   /** the name tag when both parents speak together */
   parents: 'Bố & Mẹ',
-  princess: 'Công nương',
+  /** the herald who reads out his name before Ngọ Môn (as the quan truyền lô of the old rite) */
+  princess: 'Người xướng danh',
 }
 
 /** Calligraphy and signs in the world. */

@@ -4,6 +4,13 @@ import { create } from 'zustand'
 export type Step = 'intro' | 'home' | 'campus' | 'hanoi' | 'village' | 'hue' | 'finale'
 export const STEP_ORDER: Step[] = ['intro', 'home', 'campus', 'hanoi', 'village', 'hue', 'finale']
 
+/** a chapter card: the year and the place, and one line in Lực's own voice (narration, not dialogue) */
+export interface ChapterCard {
+  year?: string
+  title: string
+  line: string
+}
+
 export interface Caption {
   chapter: string
   place: string
@@ -26,6 +33,8 @@ interface UIState {
   guest: string
   guestFromLink: boolean
   caption: Caption | null
+  /** the chapter card over the top of the scene (director.ts `card`) */
+  chapterCard: ChapterCard | null
   invite: boolean
   finale: boolean
   /** thả đèn trời, after the farewell: writing the wish, the lantern going up, done */
@@ -107,6 +116,7 @@ export const useUI = create<UIState>((set) => ({
   guest: '',
   guestFromLink: false,
   caption: null,
+  chapterCard: null,
   invite: false,
   finale: false,
   lantern: 'off',

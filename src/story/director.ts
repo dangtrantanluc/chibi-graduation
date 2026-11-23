@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import * as THREE from 'three'
-import { keepWish, lanternSlots, ui, useUI, WISH_MAX, type Caption, type Step } from '../state/store'
+import { keepWish, lanternSlots, ui, useUI, WISH_MAX, type Caption, type ChapterCard, type Step } from '../state/store'
 import { act, emit, lookAt, place, walk, world, type Action, type CharId } from '../state/world'
 import { BENCH, BIKE, CONGLANG, DOANMON, GATE, HALL, LANTERN, MARKS, NGOMON, SCROLL, SCROLL_HALF, STREET, UNI_BENCH, VILLAGE_END, YARD_LAMP } from '../three/layout'
 import { uGlow } from '../three/lib/materials'
@@ -60,6 +60,7 @@ function newTimeline() {
   idle = []
   tl = gsap.timeline()
   tl.timeScale(world.rate / K())
+  useUI.setState({ chapterCard: null })
   // any look-around the guest did eases home as the camera moves on
   gsap.to(world.look, { yaw: 0, pitch: 0, zoom: 0, duration: 1.4, ease: 'sine.inOut', overwrite: true })
   return tl
@@ -176,6 +177,26 @@ function caption(t: gsap.core.Timeline, at: number, c: Caption | null, who: Char
     at,
   )
 }
+/** show a chapter card for `dur` seconds (on the story's clock, so hold-to-hurry shortens it too) */
+function card(t: gsap.core.Timeline, at: number, dur: number, c: ChapterCard) {
+  t.call(() => useUI.setState({ chapterCard: c }), undefined, at)
+  t.call(() => useUI.setState({ chapterCard: null }), undefined, at + dur)
+}
+/*
+ * What the guest is not told by the pictures alone: when, where, and why — one line a chapter,
+ * in Lực's voice. The lamp is the thread: the light of home, lit by his parents when he left,
+ * kept four years, and brought back to light again at home.
+ */
+const CARDS = {
+  home: { year: '2022', title: 'Bình Định', line: 'Rời quê đi học, mình mang theo ngọn đèn bố mẹ thắp cho.' },
+  street: { year: '2022 · Năm nhất', title: 'Sài Gòn', line: 'Thành phố rộng quá, mình lạc giữa phố đông.' },
+  campus: { year: '2022 – 2026', title: 'ĐH Nông Lâm', line: 'Rồi có người bạn tìm thấy mình, và bốn năm cứ thế trôi.' },
+  hanoi: { year: '2025', title: 'Hà Nội', line: 'Lần đầu bước ra khỏi vùng an toàn — một mình, đi thật xa.' },
+  village: { year: '2026', title: 'Về nhà', line: 'Tốt nghiệp rồi. Mình mang ngọn đèn về lại với bố mẹ.' },
+  kindle: { title: 'Ngọn đèn nhà', line: 'Bốn năm giữ lửa — giờ con thắp lại ở nhà mình.' },
+  hue: { title: 'Huế · Ngọ Môn', line: 'Ngày xưa, người đỗ đạt được xướng danh trước cổng kinh đô.' },
+} satisfies Record<string, ChapterCard>
+
 function setStep(t: gsap.core.Timeline, at: number, step: Step) {
   t.call(() => useUI.setState({ step }), undefined, at)
 }
@@ -380,6 +401,7 @@ function playHome() {
   beat(t, 3.3, () => act('luc', 'standUp'))
   t.to(world.chars.luc.pos, { y: 0, duration: 0.32, ease: 'sine.out' }, 3.34)
   beat(t, 4.2, () => act('luc', 'scratch'))
+  card(t, 0.4, 3.8, CARDS.home)
   caption(t, 4.6, CAPTIONS.home(), ['luc'])
   // the Bình Định salute — fist into palm, a crisp bow
   beat(t, 5.9, () => act('luc', 'omQuyen'))
@@ -435,6 +457,8 @@ function playCampus() {
   })
   beat(t, 4.7, () => (world.wipe.kind = 'none'))
   setStep(t, 4.4, 'campus')
+  card(t, 4.8, 4.2, CARDS.street)
+  card(t, 11.4, 4.2, CARDS.campus)
   // the lens rises and draws back: the street grows, he shrinks
   camTo(t, 4.9, 5.6, { pos: [-5.6, 5.8, -3.8], target: [0.3, 0.4, STREET.mid], fov: 40, focus: [0, 0.8, STREET.mid], dof: 0.3, tilt: 0.55, backoff: 0.3, range: 9 })
   beat(t, 6.6, () => act('luc', 'lookAbout'))
@@ -532,6 +556,7 @@ function playHanoi() {
   // (where the lens drew away from him in the street, here it comes down to him)
   camTo(t, 1.9, 2.7, closer, 'sine.out')
   setStep(t, 2.6, 'hanoi')
+  card(t, 3.2, 4.4, CARDS.hanoi)
   for (const at of [3.0, 4.6, 6.4, 9.0, 12.5]) beat(t, at, () => emit({ type: 'gust', x: -1 + Math.random() * 2, z: -21 + Math.random() * 2, strength: 0.7, radius: 4 }))
   // Thăng Long — "the dragon rises". As he walks on, a golden dragon lifts out from behind the
   // gate ahead of him, winds once about the pavilion and is gone into the autumn sky. They both
@@ -659,6 +684,7 @@ function playVillage() {
   })
   lightSlot(t, 5.0, 2, [2.9, 2.2, -38.5], 4, 1.2)
   setStep(t, 7.0, 'village')
+  card(t, 2.4, 4.6, CARDS.village)
   // they see him coming: a wave, a smile
   beat(t, 5.4, () => {
     lookAt('father', 'luc')
@@ -710,6 +736,7 @@ function playVillage() {
   // take from it, one after another.
   const KINDLE = 16.6
   caption(t, KINDLE, null)
+  card(t, KINDLE + 0.2, 4.2, CARDS.kindle)
   beat(t, KINDLE, () => {
     act('luc', 'none')
     lookAt('luc', null)
@@ -905,6 +932,7 @@ function playHue(bridge = true) {
     orbit(0.5, 0.28, 0.12, 0.25)
   })
   setStep(t, SHIFT + 7.6, 'hue')
+  card(t, SHIFT + 4.6, 4.4, CARDS.hue)
   // the princess is the herald: a courtly bow to the guest — no words yet
   beat(t, SHIFT + 7.7, () => {
     lookAt('princess', 'camera')

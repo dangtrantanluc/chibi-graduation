@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { CAST, INVITE, MUSIC, PROCLAMATION, SFX } from '../config'
-import { useUI, WISH_MAX, type Caption } from '../state/store'
+import { useUI, WISH_MAX, type Caption, type ChapterCard } from '../state/store'
 import { world } from '../state/world'
 import { advance, closeLantern, openLantern, releaseLantern, replay } from '../story/director'
 import { DEFAULT_WISH, wishOr } from '../three/fx/lanternPaper'
@@ -105,6 +105,7 @@ export function Overlay({ webgl }: { webgl: boolean }) {
           ▸▸ tua nhanh
         </p>
       )}
+      <ChapterCardView />
       {phase === 'ready' && <SoundToggle />}
       {phase === 'ready' && (overview || !busy) && <MapToggle on={overview} />}
       {overview && (
@@ -272,6 +273,34 @@ function IntroTicket() {
         <span className="pulse" />
       </p>
     </section>
+  )
+}
+
+/**
+ * The chapter card: the year and the place, and one line of narration in Lực's voice — set apart
+ * from the dialogue (top of the screen, italic, no name tag). It fades out rather than vanishing.
+ */
+function ChapterCardView() {
+  const c = useUI((s) => s.chapterCard)
+  const [shown, setShown] = useState<ChapterCard | null>(c)
+  const [leaving, setLeaving] = useState(false)
+  useEffect(() => {
+    if (c) {
+      setShown(c)
+      setLeaving(false)
+      return
+    }
+    setLeaving(true)
+    const t = setTimeout(() => setShown(null), 600)
+    return () => clearTimeout(t)
+  }, [c])
+  if (!shown) return null
+  return (
+    <aside key={shown.line} className={leaving ? 'chapter-card leaving' : 'chapter-card'} aria-live="polite">
+      {shown.year && <span className="cc-year">{shown.year}</span>}
+      <span className="cc-title">{shown.title}</span>
+      <p className="cc-line">{shown.line}</p>
+    </aside>
   )
 }
 
