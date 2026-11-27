@@ -20,7 +20,8 @@ export interface Caption {
   line: string
 }
 
-export type Quality = 'high' | 'low'
+/** high: everything · low: phones (no AO/DOF, lighter shadows) · min: weak devices (no cast shadows, no bloom, 1× and 30 fps) */
+export type Quality = 'high' | 'low' | 'min'
 /** the paper UI: cream by day, indigo and gold after dark — it follows the story's time of day (three/grade.ts) */
 export type Theme = 'light' | 'dark'
 
@@ -52,6 +53,10 @@ interface UIState {
   /** 0‥1 warm light wash over the whole screen (walking through the lit gate) */
   flash: number
   quality: Quality
+  /** the GPU's name, once known (shown by ?fps) */
+  gpu: string
+  /** how many of the staged parts of the world have been built (Experience.tsx `Staged`) */
+  built: number
   theme: Theme
   /** the map view is open (see world.overview) */
   overview: boolean
@@ -104,9 +109,29 @@ export function lanternSlots(released: string[], wishCount: number) {
 
 const coarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches
 const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 4 : 4
-/** `?q=low` / `?q=high` forces a quality tier (handy for testing on devices). */
+/** device memory in GB (Chrome/Android only; capped at 8; undefined elsewhere) */
+const memory = typeof navigator !== 'undefined' ? (navigator as Navigator & { deviceMemory?: number }).deviceMemory : undefined
+/** `?q=min` / `?q=low` / `?q=high` forces a quality tier (handy for testing on devices). */
 const forced = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('q') : null
-const initialQuality: Quality = forced === 'low' || forced === 'high' ? forced : coarse || cores <= 4 ? 'low' : 'high'
+export const qualityForced = forced === 'min' || forced === 'low' || forced === 'high'
+/**
+ * A first guess, before there is a GPU to ask: little memory or few cores → min; a phone or a
+ * 4-core machine → low; otherwise high. The GPU's own name can only lower it (gpuTier, below).
+ */
+const initialQuality: Quality = qualityForced ? (forced as Quality) : (memory !== undefined && memory <= 2) || cores <= 2 ? 'min' : coarse || cores <= 4 ? 'low' : 'high'
+const RANK: Record<Quality, number> = { min: 0, low: 1, high: 2 }
+/** the lower of two tiers */
+export const lowerTier = (a: Quality, b: Quality): Quality => (RANK[a] <= RANK[b] ? a : b)
+/**
+ * What the GPU's name says it can do. Old mobile GPUs and software renderers get min; mid-range
+ * mobile GPUs and old integrated graphics at most low.
+ */
+export function gpuTier(renderer: string): Quality {
+  const r = renderer.toLowerCase()
+  if (/swiftshader|llvmpipe|softpipe|software|mali-(4|t[0-9])|adreno \(tm\) [2-5]\d\d|adreno [2-5]\d\d|powervr|sgx|videocore|intel.*(hd graphics [2-5]\d{2,3}|hd graphics$|gma)/.test(r)) return 'min'
+  if (/mali-g(3|5[0-2]|7[0-2])|adreno \(tm\) 6[0-1]\d|adreno 6[0-1]\d|intel.*(hd graphics|uhd graphics 6\d\d)|apple a(9|10|11)\b/.test(r)) return 'low'
+  return 'high'
+}
 
 export const useUI = create<UIState>((set) => ({
   phase: 'loading',
@@ -126,6 +151,8 @@ export const useUI = create<UIState>((set) => ({
   ...(typeof window !== 'undefined' ? storedWishes() : { released: [], wishCount: 0 }),
   flash: 0,
   quality: initialQuality,
+  gpu: '',
+  built: 0,
   // the story opens before dawn
   theme: 'dark',
   overview: false,

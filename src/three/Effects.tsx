@@ -63,6 +63,17 @@ export function Effects() {
       </EffectComposer>
     )
   }
+  if (quality === 'min') {
+    // one pass of colour (grade, tone, vignette) and SMAA: nothing that blurs or blooms
+    return (
+      <EffectComposer multisampling={0} stencilBuffer={false}>
+        <HueSaturation ref={hue} saturation={0.06} />
+        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        <Vignette offset={0.28} darkness={dark ? 0.66 : 0.5} />
+        <SMAA />
+      </EffectComposer>
+    )
+  }
   return (
     <EffectComposer multisampling={0} stencilBuffer={false}>
       <TiltShift2 ref={tilt as never} blur={0.05} taper={0.6} samples={6} />

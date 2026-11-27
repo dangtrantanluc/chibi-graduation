@@ -10,6 +10,7 @@ export const fpsWanted = () => new URLSearchParams(window.location.search).has('
 
 export function FpsMeter() {
   const quality = useUI((s) => s.quality)
+  const gpu = useUI((s) => s.gpu)
   const step = useUI((s) => s.step)
   const [fps, setFps] = useState(0)
   const [low, setLow] = useState(Infinity)
@@ -35,7 +36,7 @@ export function FpsMeter() {
   }, [])
   return (
     <div className="fps-meter" aria-hidden="true">
-      {fps} fps · min {Number.isFinite(low) ? low : '–'} · {quality} · {step} · dpr {Math.min(window.devicePixelRatio, quality === 'high' ? 1.75 : 1.5)}
+      {fps} fps · min {Number.isFinite(low) ? low : '–'} · {quality} · {step} · dpr {window.devicePixelRatio.toFixed(2)} · {gpu.slice(0, 40)}
     </div>
   )
 }

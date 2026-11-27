@@ -7,6 +7,7 @@ import { DEFAULT_WISH, wishOr } from '../three/fx/lanternPaper'
 import { saveLanternCard } from './lanternCard'
 import { flushWishes, sendRsvp, sendWish, storedRsvp, wishesOn, type Rsvp } from './wishPost'
 import { setOverview } from './interaction'
+import { bootStage } from './boot'
 import { FpsMeter, fpsWanted } from './FpsMeter'
 import { chime, isMuted, onMute, onSamples, playZone, setMuted, trainReady } from '../audio/music'
 
@@ -57,12 +58,9 @@ export function Overlay({ webgl }: { webgl: boolean }) {
   const guest = useUI((s) => s.guest)
   const overview = useUI((s) => s.overview)
   const hurry = useUI((s) => s.hurry)
-  // the boot screen fades out over the first frame of the scene rather than vanishing
-  const [boot, setBoot] = useState(true)
+  // the boot screen (journey/index.html) fades out over the first frame of the scene
   useEffect(() => {
-    if (phase === 'loading') return
-    const t = setTimeout(() => setBoot(false), 800)
-    return () => clearTimeout(t)
+    if (phase !== 'loading') bootStage('done')
   }, [phase])
   const lantern = useUI((s) => s.lantern)
 
@@ -98,7 +96,6 @@ export function Overlay({ webgl }: { webgl: boolean }) {
     <div className={overview ? 'overlay is-overview' : 'overlay'}>
       <div className="flash" style={{ opacity: flash }} aria-hidden="true" />
 
-      {boot && <Loader out={phase !== 'loading'} />}
       {showFps && <FpsMeter />}
       {hurry && (
         <p className="hurry-badge" aria-hidden="true">
@@ -152,18 +149,6 @@ function SoundToggle() {
   )
 }
 
-function Loader({ out }: { out: boolean }) {
-  return (
-    // (the same picture as the boot screen in index.html, so nothing jumps while the scene loads)
-    <div className={out ? 'boot out' : 'boot'} role="status">
-      <div className="boot-lamp" aria-hidden="true">
-        <i />
-      </div>
-      <p className="boot-kicker">Thư mời tốt nghiệp · {CAST.luc}</p>
-      <p className="boot-text">Đang thắp đèn lên đường…</p>
-    </div>
-  )
-}
 
 /** Falling phượng petals and golden leaves (pure CSS) behind the ticket. */
 function Petals({ n = 14 }: { n?: number }) {
@@ -687,6 +672,7 @@ function downloadIcs() {
 
 /** No WebGL: the invitation still arrives, as a painted paper card. */
 function Fallback() {
+  useEffect(() => bootStage('done'), [])
   const guest = useUI((s) => s.guest) || INVITE.defaultGuest
   return (
     <main className="fallback">

@@ -239,7 +239,8 @@ export function Lighting() {
         ref={sun}
         color="#ffc28a"
         intensity={3.4}
-        castShadow
+        // (min tier: no shadow map at all — the characters keep their soft blob shadows)
+        castShadow={quality !== 'min'}
         shadow-bias={-0.0004}
         shadow-normalBias={0.035}
         shadow-camera-near={1}

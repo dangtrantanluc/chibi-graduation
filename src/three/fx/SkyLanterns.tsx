@@ -228,7 +228,7 @@ export function SkyLanterns() {
   }, [own, wish, released, wishCount, writing, guest])
 
   const sky = useMemo(() => {
-    const n = quality === 'high' ? 56 : 34
+    const n = quality === 'high' ? 56 : quality === 'low' ? 34 : 20
     const base = lanternGeo(10)
     const geo = new THREE.InstancedBufferGeometry()
     geo.index = base.index
